@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>数字下注游戏 - 方格版</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #111;
+    color: #fff;
+    text-align: center;
+    padding: 20px;
+}
+
+input, button {
+    padding: 8px 14px;
+    font-size: 18px;
+    margin: 6px;
+}
+
+#grid {
+    display: grid;
+    grid-template-columns: repeat(3, 80px);
+    grid-gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+.cell {
+    width: 80px;
+    height: 80px;
+    background: #222;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 28px;
+    font-weight: bold;
+    border-radius: 10px;
+    border: 2px solid #444;
+    transition: background 0.3s, transform 0.3s;
+}
+
+.cell.winner {
+    background: gold;
+    color: #000;
+    transform: scale(1.2);
+}
+
+#log {
+    width: 90%;
+    margin: 20px auto;
+    background: #222;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: left;
+    max-height: 300px;
+    overflow-y: auto;
+}
+</style>
+</head>
+<body>
+
+<h1>数字下注游戏（方格版）</h1>
+
+<div>
+    <label>输入本金 (€)：</label>
+    <input id="moneyInput" type="number" min="0" step="0.1">
+    <button onclick="startGame()">兑换筹码</button>
+    <button onclick="resetGame()">重玩</button>
+</div>
+
+<h2 id="chipInfo"></h2>
+
+<div>
+    <label>选择下注数字（1-9，用空格分隔）：</label>
+    <input id="betInput" type="text">
+    <button onclick="drawNumber()">抽数字下注</button>
+</div>
+
+<div id="grid"></div>
+
+<h3>游戏日志：</h3>
+<div id="log"></div>
+
+<script>
+let chips = 0;
+let initial_chips = 0;
+let history = [];
+let winningHistory = [];
+
+// 打印日志
+function log(msg) {
+    const logBox = document.getElementById("log");
+    logBox.innerHTML += msg + "<br>";
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+// 初始化筹码并渲染网格
+function startGame() {
+    const money = parseFloat(document.getElementById("moneyInput").value);
+    if (!money || money <= 0) {
+        alert("请输入正确本金");
+        return;
+    }
+    chips = Math.floor(money / 2.5);
+    initial_chips = chips;
+    document.getElementById("chipInfo").innerText = `你有 ${chips} 个筹码 (2.5€=1筹码)`;
+    log(`游戏开始，本金：€${money}，筹码：${chips}`);
+    renderGrid();
+}
+
+// 渲染3x3方格
+function renderGrid() {
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    for (let i = 1; i <= 9; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+        cell.innerText = i;
+        grid.appendChild(cell);
+    }
+}
+
+// 抽数字下注
+function drawNumber() {
+    if (chips <= 0) {
+        alert("筹码不足!");
+        return;
+    }
+
+    let betNumbers = document.getElementById("betInput").value.split(" ").map(n => parseInt(n));
+    betNumbers = [...new Set(betNumbers.filter(n => n >= 1 && n <= 9))];
+    if (betNumbers.length === 0) { alert("至少选择1个数字"); return; }
+    if (betNumbers.length > chips) { alert("筹码不足"); return; }
+
+    chips -= betNumbers.length;
+    document.getElementById("chipInfo").innerText = `剩余筹码：${chips}`;
+
+    // 随机中奖数字
+    const result = Math.floor(Math.random() * 9) + 1;
+    winningHistory.push(result);
+
+    // 高亮中奖数字
+    const cells = document.querySelectorAll(".cell");
+    cells.forEach(c => c.classList.remove("winner"));
+    cells[result - 1].classList.add("winner");
+
+    // 结算
+    let win = betNumbers.includes(result);
+    if (win) {
+        chips += 8; // 本金+奖励
+        log(`🎉 抽到数字 ${result}，你下注 ${betNumbers} → 赢 7 + 本金1 = +8`);
+    } else {
+        log(`❌ 抽到数字 ${result}，你下注 ${betNumbers} → 全部亏损 ${betNumbers.length}`);
+    }
+
+    document.getElementById("chipInfo").innerText = `剩余筹码：${chips}`;
+    let profit = chips - initial_chips;
+    log(`当前筹码：${chips}（盈亏：${profit >= 0 ? '+' : ''}${profit}）`);
+    log(`历史中奖数字：${winningHistory}`);
+
+    // 保存本轮记录
+    history.push({
+        "下注数字": betNumbers,
+        "球落点": result,
+        "是否中奖": win ? "是" : "否",
+        "剩余筹码": chips
+    });
+
+    // 清空下注输入
+    document.getElementById("betInput").value = "";
+}
+
+// 重玩游戏
+function resetGame() {
+    chips = 0;
+    initial_chips = 0;
+    history = [];
+    winningHistory = [];
+
+    document.getElementById("moneyInput").value = "";
+    document.getElementById("betInput").value = "";
+    document.getElementById("chipInfo").innerText = "";
+    document.getElementById("log").innerHTML = "";
+
+    const cells = document.querySelectorAll(".cell");
+    cells.forEach(c => c.classList.remove("winner"));
+
+    alert("游戏已重置，可以重新开始！");
+}
+</script>
+
+</body>
+</html>

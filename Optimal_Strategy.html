@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>最优下注策略计算器</title>
+<style>
+    body { font-family: Arial; padding: 20px; background: #f8f8f8; }
+    .card { background: white; padding: 20px; border-radius: 8px; max-width: 500px; margin: auto; box-shadow: 0 0 10px #ccc; }
+    input { width: 100%; padding: 10px; margin-top: 10px; font-size: 16px; }
+    button { margin-top: 15px; width: 100%; padding: 12px; background: #007bff; color: white; font-size: 16px; border: none; border-radius: 5px; cursor: pointer; }
+    button:hover { background: #0056c3; }
+    #result { margin-top: 20px; padding: 15px; background: #fffbe6; border-radius: 8px; border: 1px solid #ffeeaa; }
+</style>
+</head>
+
+<body>
+
+<div class="card">
+    <h2>🎯 最优下注策略计算器</h2>
+    <p>请输入本金（€），系统将自动换算筹码并给出最佳下注策略。</p>
+
+    <input id="money" type="number" placeholder="请输入本金 (€)">
+
+    <button onclick="calculate()">计算最优策略</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+function calculate() {
+    let money = parseFloat(document.getElementById("money").value);
+    if (isNaN(money) || money <= 0) {
+        alert("请输入正确的金额！");
+        return;
+    }
+
+    let chips = Math.floor(money / 2.5);
+    let maxPerRound = 7;
+
+    let n_per_round = Math.min(maxPerRound, Math.floor(chips / 3));
+    let win_prob = (n_per_round / 9).toFixed(3);
+    let required_chips = n_per_round * 3;
+
+    let html = `
+        <h3>计算结果</h3>
+        <p>💰 本金：€${money.toFixed(2)}</p>
+        <p>🎲 换算筹码：${chips} 个</p>
+        
+        ${chips < 3 ? "<p style='color:red;'>⚠️ 筹码不足，无法保证 3 次下注</p>" : `
+        <p>📌 每轮建议下注：<b>${n_per_round}</b> 个数字</p>
+        <p>🔥 单轮中奖概率：<b>${(n_per_round/9*100).toFixed(1)}%</b></p>
+        <p>🎮 至少玩 3 轮需要筹码：${required_chips}</p>
+        <p>状态： ${chips >= required_chips ? "✔️ 足够" : "❌ 不足"}` }
+    `;
+
+    document.getElementById("result").innerHTML = html;
+}
+</script>
+
+</body>
+</html>
